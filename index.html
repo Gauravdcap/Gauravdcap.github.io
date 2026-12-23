@@ -1,0 +1,42 @@
+<button id="sound" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;background:#160a2e;color:#fcee0a">♪ tap to start</button>
+
+<script>
+(() => {
+  const sound = document.getElementById("sound");
+  const tune = [659,784,988,880,784,659,587,659,523,659,784,1047,988,784,880,784];
+  let audio = null, on = true, step = 0;
+
+  const live = () => audio && audio.state === "running";
+  const label = () => sound.textContent = !on ? "♪ off" : live() ? "♪ on" : "♪ tap to start";
+
+  function start() {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    audio.resume().then(label);
+  }
+
+  // Browsers allow sound only after the visitor interacts with the page
+  ["click", "keydown", "touchend"].forEach(type =>
+    addEventListener(type, e => { if (on && !live() && e.target !== sound) start(); }));
+
+  sound.onclick = () => {
+    if (on && !live()) return start();
+    on = !on;
+    if (on) start();
+    label();
+  };
+
+  setInterval(() => {
+    if (!on || !live() || document.hidden) return;
+    [1, 3].forEach(h => {
+      const osc = audio.createOscillator(), vol = audio.createGain(), now = audio.currentTime;
+      osc.frequency.value = tune[step % tune.length] * h;
+      vol.gain.setValueAtTime(h === 1 ? 0.1 : 0.02, now);
+      vol.gain.exponentialRampToValueAtTime(0.001, now + 1.2 / h);
+      osc.connect(vol).connect(audio.destination);
+      osc.start(now);
+      osc.stop(now + 1.3);
+    });
+    step++;
+  }, 300);
+})();
+</script>
