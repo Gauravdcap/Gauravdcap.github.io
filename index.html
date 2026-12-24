@@ -1,42 +1,701 @@
-<button id="sound" style="position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:8;background:#160a2e;color:#fcee0a">♪ tap to start</button>
-
-<script>
-(() => {
-  const sound = document.getElementById("sound");
-  const tune = [659,784,988,880,784,659,587,659,523,659,784,1047,988,784,880,784];
-  let audio = null, on = true, step = 0;
-
-  const live = () => audio && audio.state === "running";
-  const label = () => sound.textContent = !on ? "♪ off" : live() ? "♪ on" : "♪ tap to start";
-
-  function start() {
-    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-    audio.resume().then(label);
-  }
-
-  // Browsers allow sound only after the visitor interacts with the page
-  ["click", "keydown", "touchend"].forEach(type =>
-    addEventListener(type, e => { if (on && !live() && e.target !== sound) start(); }));
-
-  sound.onclick = () => {
-    if (on && !live()) return start();
-    on = !on;
-    if (on) start();
-    label();
-  };
-
-  setInterval(() => {
-    if (!on || !live() || document.hidden) return;
-    [1, 3].forEach(h => {
-      const osc = audio.createOscillator(), vol = audio.createGain(), now = audio.currentTime;
-      osc.frequency.value = tune[step % tune.length] * h;
-      vol.gain.setValueAtTime(h === 1 ? 0.1 : 0.02, now);
-      vol.gain.exponentialRampToValueAtTime(0.001, now + 1.2 / h);
-      osc.connect(vol).connect(audio.destination);
-      osc.start(now);
-      osc.stop(now + 1.3);
-    });
+<!doctype html>
+<html lang="en">
+ <head>
+  <meta charset="utf-8"/>
+  <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
+  <title>
+   Gaurav Pandey, AI developer
+  </title>
+  <meta content="A cyberpunk-styled portfolio website for an AI developer with sample content. Visitors read about projects and skills, ask preset questions in a streaming terminal, and find contact details. Neon magenta, cyan and yellow on deep violet." name="claude:search"/>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;700&amp;family=Share+Tech+Mono&amp;display=swap" rel="stylesheet"/>
+  <style>
+   :root {
+    --bg:#160a2e;
+    --panel:#211045;
+    --ink:#eee8ff;
+    --cyan:#2ee6ff;
+    --pink:#ff3d94;
+    --yellow:#fcee0a;
+    color-scheme:dark;
+    box-sizing:border-box;
+    padding-top:env(safe-area-inset-top,0px);
+    padding-bottom:env(safe-area-inset-bottom,0px)
+}
+* {
+    box-sizing:border-box;
+    margin:0
+}
+html {
+    scroll-behavior:smooth;
+    scroll-padding-top:env(safe-area-inset-top,0px)
+}
+body {
+    background:var(--bg) linear-gradient(#2ee6ff0d 1px,transparent 1px) 0 0/100% 32px;
+    color:var(--ink);
+    font:17px/1.6 "Chakra Petch",sans-serif
+}
+main,nav,footer {
+    max-width:1000px;
+    margin:auto;
+    padding:20px
+}
+nav {
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap
+}
+nav b {
+    margin-right:auto;
+    color:var(--yellow)
+}
+a {
+    color:var(--cyan)
+}
+:focus-visible {
+    outline:2px solid var(--yellow);
+    outline-offset:3px
+}
+h1 {
+    font-size:clamp(3rem,12vw,7.5rem);
+    line-height:.95;
+    margin:48px 0 16px;
+    text-shadow:4px 0 var(--pink),-4px 0 var(--cyan)
+}
+h2 {
+    font-size:2rem;
+    margin:80px 0 20px;
+    border-bottom:2px solid var(--pink)
+}
+p {
+    max-width:62ch
+}
+.term {
+    margin-top:36px;
+    background:var(--panel);
+    border:1px solid var(--cyan);
+    box-shadow:8px 8px 0 var(--pink);
+    padding:20px;
+    font-family:"Share Tech Mono",monospace
+}
+.term div:first-child {
+    display:flex;
+    flex-wrap:wrap;
+    gap:10px
+}
+button {
+    font:inherit;
+    cursor:pointer;
+    background:none;
+    color:var(--yellow);
+    border:1px solid var(--yellow);
+    padding:6px 12px
+}
+button:hover,button[aria-pressed=true] {
+    background:var(--yellow);
+    color:var(--bg)
+}
+#out {
+    min-height:6.5em;
+    margin-top:16px
+}
+#out::after {
+    content:"█";
+    color:var(--cyan)
+}
+article {
+    display:grid;
+    grid-template-columns:1fr 2fr;
+    gap:16px;
+    padding:24px 0;
+    border-bottom:1px solid #2ee6ff44
+}
+h3 {
+    color:var(--cyan);
+    font-size:1.4rem
+}
+small {
+    color:var(--pink);
+    font-size:.95rem
+}
+dl {
+    display:grid;
+    grid-template-columns:max-content 1fr;
+    gap:10px 24px
+}
+dt {
+    color:var(--yellow)
+}
+.cta {
+    display:inline-block;
+    margin-top:20px;
+    background:var(--pink);
+    color:var(--bg);
+    font-weight:700;
+    padding:14px 28px;
+    text-decoration:none;
+    clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)
+}
+.cta:focus-visible {
+    outline-offset:-5px
+}
+footer {
+    margin-top:60px
+}
+@media(max-width:600px) {
+    article {
+        grid-template-columns:1fr
+    }
+}
+@media(prefers-reduced-motion:reduce) {
+    html {
+        scroll-behavior:auto
+    }
+}
+html {
+    background:var(--bg)
+}
+body {
+    background-color:transparent
+}
+#net {
+    position:fixed;
+    inset:0;
+    width:100%;
+    height:100%;
+    z-index:-1;
+    pointer-events:none
+}
+#orb {
+    float:right;
+    width:min(100%,360px);
+    aspect-ratio:1;
+    touch-action:pan-y;
+    cursor:grab
+}
+h1 {
+    animation:glitch 4s steps(1) infinite
+}
+@keyframes glitch {
+    91% {
+        transform:translateX(6px) skewX(-12deg)
+    }
+    94% {
+        transform:translateX(-5px)
+    }
+    97% {
+        transform:skewX(6deg)
+    }
+}
+.term {
+    clear:both;
+    border-radius:20px;
+    animation:pulse 3s ease-in-out infinite alternate
+}
+@keyframes pulse {
+    to {
+        box-shadow:8px 8px 0 var(--pink),0 0 34px #2ee6ff99
+    }
+}
+button,.cta {
+    border-radius:999px;
+    clip-path:none
+}
+article,.hob {
+    border-radius:18px;
+    transition:opacity .7s,transform .5s,background .3s
+}
+article {
+    padding:20px;
+    margin-bottom:8px
+}
+article:hover {
+    background:#ff3d9422;
+    transform:translateX(10px)
+}
+.hobbies {
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(250px,1fr));
+    gap:16px;
+    align-items:start
+}
+.hob {
+    padding:18px;
+    background:var(--panel);
+    border:1px solid var(--cyan);
+    cursor:pointer
+}
+.hob b {
+    display:block;
+    color:var(--yellow)
+}
+.hob p {
+    max-height:0;
+    opacity:0;
+    overflow:hidden;
+    transition:max-height .4s,opacity .4s
+}
+.hob:hover,.hob:focus,.hob.open {
+    transform:translateY(-6px)
+}
+.hob:hover p,.hob:focus p,.hob.open p {
+    max-height:10em;
+    opacity:1
+}
+.hide {
+    opacity:0;
+    transform:translateY(50px) scale(.95)
+}
+#sound {
+    position:fixed;
+    right:12px;
+    bottom:calc(12px + env(safe-area-inset-bottom,0px));
+    background:var(--bg);
+    z-index:5
+}
+footer {
+    padding-bottom:60px
+}
+@media(max-width:700px) {
+    #orb {
+        float:none;
+        display:block;
+        margin:auto
+    }
+}
+@media(prefers-reduced-motion:reduce) {
+    h1,.term {
+        animation:none
+    }
+    article,.hob {
+        transition:none
+    }
+}
+:root {
+    --cyan:#23a8e8
+}
+body,h1,h2,h3,button,.cta {
+    font-family:"Share Tech Mono",monospace
+}
+h2::before {
+    content:"[gaurav@archlinux ~]$ ";
+    display:block;
+    font-size:1rem;
+    color:var(--yellow)
+}
+.term {
+    background:#0d0520ee;
+    padding-top:0;
+    overflow:hidden
+}
+.bar {
+    max-width:none;
+    margin:0 -20px 16px;
+    padding:6px 20px;
+    background:var(--cyan);
+    color:var(--bg)
+}
+.sys {
+    max-width:none;
+    white-space:pre-line;
+    margin:0 0 16px;
+    color:var(--cyan)
+}
+.cli {
+    display:flex;
+    gap:10px;
+    border-top:1px dashed var(--cyan);
+    padding-top:12px
+}
+.cli input {
+    flex:1;
+    min-width:0;
+    background:none;
+    border:0;
+    color:var(--ink);
+    font:inherit
+}
+#out {
+    white-space:pre-wrap
+}
+  </style>
+ </head>
+ <body>
+  <canvas aria-hidden="true" id="net">
+  </canvas>
+  <button id="sound">
+   ♪ tap to start
+  </button>
+  <nav>
+   <b>
+    gaurav.pandey
+   </b>
+   <a href="#work">
+    Work
+   </a>
+   <a href="#skills">
+    Skills
+   </a>
+   <a href="#hobbies">
+    Hobbies
+   </a>
+   <a href="#contact">
+    Contact
+   </a>
+  </nav>
+  <main>
+   <canvas aria-label="Rotating neural sphere. Drag to spin." height="600" id="orb" role="img" width="600">
+   </canvas>
+   <h1>
+    Gaurav
+    <br/>
+    Pandey
+   </h1>
+   <p>
+    AI developer building language model apps, retrieval systems and agents that hold up outside the demo.
+   </p>
+   <section aria-label="Ask about Gaurav" class="term">
+    <div>
+     <p class="bar" style="width:calc(100% + 40px)">
+      gaurav@archlinux: ~
+     </p>
+     <p class="sys" style="width:100%">
+      $ fastfetch
+OS: Arch Linux (I use Arch, btw)
+Host: Gaurav Pandey
+Role: AI developer
+Shell: portfolio-sh
+     </p>
+     <button data-q="0">
+      What do you build?
+     </button>
+     <button data-q="1">
+      How do you work?
+     </button>
+     <button data-q="2">
+      Can I hire you?
+     </button>
+    </div>
+    <p aria-live="polite" id="out">
+    </p>
+    <label class="cli">
+     [gaurav@archlinux ~]$
+     <input autocapitalize="off" autocomplete="off" id="cmd" placeholder="type help" spellcheck="false"/>
+    </label>
+   </section>
+   <h2 id="work">
+    Selected work
+   </h2>
+   <article>
+    <div>
+     <h3>
+      NeuralDesk
+     </h3>
+     <small>
+      Python, FastAPI, pgvector
+     </small>
+    </div>
+    <p>
+     A support assistant that answers from company documents and cites the passage it used. It hands off to a person when retrieval confidence is low.
+    </p>
+   </article>
+   <article>
+    <div>
+     <h3>
+      GhostRunner
+     </h3>
+     <small>
+      TypeScript, tool-calling LLMs
+     </small>
+    </div>
+    <p>
+     An agent that triages bug reports, reproduces them in a sandbox and drafts a fix for human review.
+    </p>
+   </article>
+   <article>
+    <div>
+     <h3>
+      SynthSight
+     </h3>
+     <small>
+      PyTorch, ONNX
+     </small>
+    </div>
+    <p>
+     A defect detector for factory cameras, compressed to run on an edge device without a network connection.
+    </p>
+   </article>
+   <h2 id="skills">
+    Skills
+   </h2>
+   <dl>
+    <dt>
+     Models
+    </dt>
+    <dd>
+     Fine-tuning, evaluation, prompt design
+    </dd>
+    <dt>
+     Data
+    </dt>
+    <dd>
+     Embeddings, vector search, pipelines
+    </dd>
+    <dt>
+     Shipping
+    </dt>
+    <dd>
+     FastAPI, Docker, cloud deployment, monitoring
+    </dd>
+    <dt>
+     Languages
+    </dt>
+    <dd>
+     Python, JavaScript, TypeScript, SQL
+    </dd>
+   </dl>
+   <h2 id="hobbies">
+    Hobbies
+   </h2>
+   <div class="hobbies">
+    <div class="hob" tabindex="0">
+     <b>
+      Ricing
+     </b>
+     Tweaking my Arch desktop.
+     <p>
+      I experiment with window managers, colour schemes and dotfiles.
+     </p>
+    </div>
+    <div class="hob" tabindex="0">
+     <b>
+      Anime
+     </b>
+     One more episode, then sleep.
+     <p>
+      Science fiction and cyberpunk stories spark project ideas.
+     </p>
+    </div>
+    <div class="hob" tabindex="0">
+     <b>
+      Gaming
+     </b>
+     Unwinding after a long training run.
+     <p>
+      Strategy and story games that reward patience.
+     </p>
+    </div>
+    <div class="hob" tabindex="0">
+     <b>
+      Open source
+     </b>
+     Reading code and sending patches.
+     <p>
+      Reporting bugs and contributing small, focused fixes.
+     </p>
+    </div>
+    <div class="hob" tabindex="0">
+     <b>
+      Music
+     </b>
+     Synthwave while debugging.
+     <p>
+      Synthwave, lo-fi and anime soundtracks help me focus.
+     </p>
+    </div>
+    <div class="hob" tabindex="0">
+     <b>
+      Homelab
+     </b>
+     Small servers, big plans.
+     <p>
+      Practising deployment and trying local models at home.
+     </p>
+    </div>
+   </div>
+   <h2 id="contact">
+    Contact
+   </h2>
+   <p>
+    Have a model that works in a notebook but not in production? Tell me about it.
+   </p>
+   <a class="cta" href="mailto:gauravdcap@gmail.com">
+    Email Gaurav
+   </a>
+  </main>
+  <footer>
+   <small>
+    © 2026 Gaurav Pandey
+   </small>
+  </footer>
+  <script>
+   const answers=["I build assistants that cite their sources, agents that use tools safely, and vision models small enough for edge hardware.","I start with a test set, ship the simplest version that passes it, then improve whatever the errors point to.","Yes. I take freelance projects and full-time roles. Send an email using the button at the bottom of the page."];
+const out=document.getElementById("out"), buttons=document.querySelectorAll(".term button");
+let timer;
+function ask(i) {
+    clearInterval(timer);
+    buttons.forEach((b,n)=>b.setAttribute("aria-pressed",n===i));
+    if(matchMedia("(prefers-reduced-motion:reduce)").matches) {
+        out.textContent=answers[i];
+        return
+    }
+    const words=answers[i].split(" ");
+    let n=0;
+    out.textContent="";
+    timer=setInterval(()=> {
+        out.textContent+=words[n++]+" ";if(n>=words.length)clearInterval(timer)
+    }
+    ,70);
+}
+buttons.forEach((b,i)=>b.onclick=()=>ask(i));
+ask(0);
+const cmd=document.getElementById("cmd");
+cmd.onkeydown=e=> {
+    if(e.key!=="Enter")return;
+    const c=cmd.value.trim().toLowerCase();
+    cmd.value="";
+    clearInterval(timer);
+    buttons.forEach(b=>b.setAttribute("aria-pressed",false));
+    if(["work","skills","hobbies","contact"].includes(c)) {
+        document.getElementById(c).scrollIntoView();
+        out.textContent="Opening "+c
+    }
+    else if(c==="help")out.textContent="Commands: about, work, skills, hobbies, contact, pacman -Q, clear";
+    else if(c==="about")ask(0);
+    else if(c==="pacman -q")out.textContent="python\njavascript\ntypescript\nfastapi\npytorch\ndocker";
+    else if(c==="clear")out.textContent="";
+    else out.textContent="command not found: "+c+". Type help.";
+}
+;
+document.querySelectorAll(".hob").forEach(h=>h.onclick=()=>h.classList.toggle("open"));
+const calm=matchMedia("(prefers-reduced-motion:reduce)").matches;
+const sound=document.getElementById("sound"), tune=[659,784,988,880,784,659,587,659,523,659,784,1047,988,784,880,784];
+let audio=null, on=true, step=0;
+const live=()=>audio&&audio.state==="running";
+const label=()=>sound.textContent=!on?"♪ off":live()?"♪ on":"♪ tap to start";
+function start() {
+    audio=audio||new(window.AudioContext||window.webkitAudioContext)();
+    audio.resume().then(label)
+}
+["click","keydown","touchend"].forEach(n=>addEventListener(n,e=> {
+    if(on&&!live()&&e.target!==sound)start()
+}
+));
+sound.onclick=()=> {
+    if(on&&!live())return start();
+    on=!on;
+    if(on)start();
+    label()
+}
+;
+setInterval(()=> {
+    if(!on||!live()||document.hidden)return;
+    [1,3].forEach(h=> {
+        const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;o.frequency.value=tune[step%16]*h;v.gain.setValueAtTime(h===1?.1:.02,t);v.gain.exponentialRampToValueAtTime(.001,t+1.2/h);o.connect(v).connect(audio.destination);o.start(t);o.stop(t+1.3)
+    }
+    );
     step++;
-  }, 300);
-})();
-</script>
+}
+,300);
+const net=document.getElementById("net"), x=net.getContext("2d"), orb=document.getElementById("orb"), g=orb.getContext("2d"), mouse= {
+    x:-999, y:-999
+}
+;
+const size=()=> {
+    net.width=innerWidth;
+    net.height=innerHeight
+}
+;
+size();
+addEventListener("pointermove",e=> {
+    mouse.x=e.clientX;mouse.y=e.clientY
+}
+);
+const dots=Array.from( {
+    length:Math.min(80,innerWidth/14|0)
+}
+,()=>( {
+    x:Math.random()*innerWidth,y:Math.random()*innerHeight,u:Math.random()-.5,v:Math.random()-.5
+}
+));
+const line=(c,a,b,max,color)=> {
+    const d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<max) {
+        c.globalAlpha=(1-d/max)*.6;
+        c.strokeStyle=color;
+        c.beginPath();
+        c.moveTo(a.x,a.y);
+        c.lineTo(b.x,b.y);
+        c.stroke()
+    }
+}
+;
+function drawNet() {
+    x.clearRect(0,0,net.width,net.height);
+    dots.forEach((p,i)=> {
+        if(!calm) {
+            p.x=(p.x+p.u+net.width)%net.width;p.y=(p.y+p.v+net.height)%net.height
+        }
+        x.globalAlpha=.8;x.fillStyle="#2ee6ff";x.fillRect(p.x,p.y,2,2);
+        dots.slice(i+1).forEach(q=>line(x,p,q,120,"#2ee6ff"));line(x,p,mouse,180,"#ff3d94");
+    }
+    );
+}
+const pts=Array.from( {
+    length:170
+}
+,(_,i)=> {
+    const y=1-2*(i+.5)/170,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r]
+}
+);
+let ry=0, held=null;
+orb.onpointerdown=e=> {
+    held=e.clientX;
+    orb.setPointerCapture(e.pointerId)
+}
+;
+orb.onpointerup=orb.onpointercancel=()=>held=null;
+orb.onpointermove=e=> {
+    if(held!==null) {
+        ry+=(e.clientX-held)/100;
+        held=e.clientX
+    }
+}
+;
+function drawOrb() {
+    g.clearRect(0,0,600,600);
+    const p=pts.map(([a,b,c])=> {
+        const X=a*Math.cos(ry)+c*Math.sin(ry),Z=c*Math.cos(ry)-a*Math.sin(ry),k=3/(3-Z);return {
+            x:300+X*200*k,y:300+b*200*k,z:Z,a,b,c
+        }
+    }
+    );
+    p.forEach((q,i)=> {
+        const color=i%3?"#2ee6ff":"#ff3d94";
+        p.slice(i+1).forEach(o=> {
+            if(Math.hypot(q.a-o.a,q.b-o.b,q.c-o.c)<.34)line(g,q,o,200,color)
+        }
+        );
+        g.globalAlpha=.3+(q.z+1)*.35;g.fillStyle=color;g.beginPath();g.arc(q.x,q.y,3+(q.z+1)*3,0,7);g.fill();
+    }
+    );
+}
+addEventListener("resize",size);
+(function frame() {
+    if(held===null&&!calm)ry+=.005;drawNet();drawOrb();requestAnimationFrame(frame)
+}
+)();
+if(!calm) {
+    const seen=new IntersectionObserver(es=>es.forEach(e=> {
+        if(e.isIntersecting) {
+            e.target.classList.remove("hide");seen.unobserve(e.target)
+        }
+    }
+    ));
+    document.querySelectorAll("article,.hob,dl").forEach(el=> {
+        el.classList.add("hide");seen.observe(el)
+    }
+    );
+}
+  </script>
+ </body>
+</html>
